@@ -1,6 +1,6 @@
 'use strict';
 // Simulation. Ground plane: x right, y down, screen y = ground y / 2 (2:1 isometric, like the grid).
-const MW=660,MH=656,CS=10,NX=66,NY=66;
+const CS=10;
 const TYPES={
  sword:{name:'Swords',cost:60,n:10,hp:40,dmg:6,cd:.8,range:17,speed:46,aggro:75,price:4,time:3,beats:'cav'},
  archer:{name:'Archers',cost:70,n:6,hp:28,dmg:10,cd:1.15,range:112,speed:44,aggro:125,price:7,time:5,beats:'sword'},
@@ -10,17 +10,22 @@ const DIFF={
  easy:{text:'Slow and careless. A relaxed first game.',think:7.5,quality:.1,maxTowers:4,squads:2,firstAttack:60,attack:.22,defend:.2,retreat:0,save:75,ups:false},
  normal:{text:'Expands steadily and defends most of the time.',think:2.6,quality:.6,maxTowers:10,squads:3,firstAttack:28,attack:.7,defend:.75,retreat:.25,save:0,ups:true},
  hard:{text:'Quick decisions, counters your squads, punishes gaps.',think:.9,quality:1,maxTowers:99,squads:3,firstAttack:14,attack:1,defend:1,retreat:.35,save:0,ups:true}};
-const POLY=[[110,0],[550,0],[660,110],[660,546],[550,656],[110,656],[0,546],[0,110]];
-const OBST=[{k:'mountain',x:330,y:328,rx:66,ry:58},{k:'green',x:222,y:530,rx:46,ry:52},{k:'fall',x:438,y:126,rx:46,ry:52},{k:'pink',x:180,y:86,rx:32,ry:36},{k:'pink',x:480,y:570,rx:32,ry:36}];
-const GOLD=[{x:318,y:120},{x:342,y:536}];
+// Two maps. Both are the same when turned 180 degrees, so neither side has an advantage.
+const MAPS={
+ small:{k:1,home:92,obst:[{k:'mountain',x:330,y:328,rx:66,ry:58},{k:'green',x:222,y:530,rx:46,ry:52},{k:'fall',x:438,y:126,rx:46,ry:52},{k:'pink',x:180,y:86,rx:32,ry:36},{k:'pink',x:480,y:570,rx:32,ry:36}],gold:[{x:318,y:120},{x:342,y:536}]},
+ big:{k:2,home:220,obst:[{k:'mountain',x:660,y:656,rx:66,ry:58},{k:'mountain',x:430,y:300,rx:66,ry:58},{k:'mountain',x:890,y:1012,rx:66,ry:58},{k:'green',x:330,y:1010,rx:46,ry:52},{k:'fall',x:990,y:302,rx:46,ry:52},{k:'fall',x:700,y:230,rx:46,ry:52},{k:'green',x:620,y:1082,rx:46,ry:52},{k:'pink',x:270,y:170,rx:32,ry:36},{k:'pink',x:1050,y:1142,rx:32,ry:36},{k:'pink',x:530,y:560,rx:32,ry:36},{k:'pink',x:790,y:752,rx:32,ry:36}],gold:[{x:400,y:560},{x:920,y:752},{x:640,y:420},{x:680,y:892},{x:240,y:330},{x:1080,y:982}]}};
+let MW,MH,NX,NY,MK,HOME,POLY,OBST,GOLD,LANDOK,WALK,LANDN,LAND1=0;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[Math.random()*a.length|0];
 const inPoly=(x,y)=>{let r=false;for(let i=0,j=7;i<8;j=i++){const [a,b]=POLY[i],[c,d]=POLY[j];if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)r=!r}return r};
 const inObst=(x,y,m=0)=>OBST.find(o=>((x-o.x)/(o.rx+m))**2+((y-o.y)/(o.ry+m))**2<1);
 const cell=(x,y)=>clamp(y/CS|0,0,NY-1)*NX+clamp(x/CS|0,0,NX-1);
-const LANDOK=new Uint8Array(NX*NY),WALK=new Uint8Array(NX*NY);let LANDN=0;
-for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=i*CS+5,y=j*CS+5,p=inPoly(x,y);LANDOK[j*NX+i]=p&&!inObst(x,y);WALK[j*NX+i]=p&&!inObst(x,y,8);LANDN+=LANDOK[j*NX+i]}
+function setMap(name){const m=MAPS[name];MK=m.k;MW=660*MK;MH=656*MK;NX=NY=66*MK;HOME=m.home;OBST=m.obst;GOLD=m.gold;POLY=[[110,0],[550,0],[660,110],[660,546],[550,656],[110,656],[0,546],[0,110]].map(p=>[p[0]*MK,p[1]*MK]);
+ LANDOK=new Uint8Array(NX*NY);WALK=new Uint8Array(NX*NY);LANDN=0;
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=i*CS+5,y=j*CS+5,p=inPoly(x,y);LANDOK[j*NX+i]=p&&!inObst(x,y);WALK[j*NX+i]=p&&!inObst(x,y,8);LANDN+=LANDOK[j*NX+i]}
+ if(MK==1)LAND1=LANDN}
+setMap('small');
 const walkable=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&WALK[cell(x,y)];
-function nearestWalk(p){if(walkable(p.x,p.y))return p;let b=null,d=1e9;for(let k=0;k<NX*NY;k++)if(WALK[k]){const q={x:k%NX*CS+5,y:(k/NX|0)*CS+5},e=dist(p,q);if(e<d){d=e;b=q}}return b}
+function nearestWalk(p){if(walkable(p.x,p.y))return p;let b=0,d=1e9;for(let k=0;k<NX*NY;k++)if(WALK[k]){const e=Math.hypot(k%NX*CS+5-p.x,(k/NX|0)*CS+5-p.y);if(e<d){d=e;b=k}}return{x:b%NX*CS+5,y:(b/NX|0)*CS+5}}
 function clear(a,b){const d=dist(a,b),n=Math.ceil(d/5);for(let i=1;i<n;i++)if(!walkable(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;return true}
 function findPath(a,b){a=nearestWalk(a);b=nearestWalk(b);if(clear(a,b))return[b];
  const S=cell(a.x,a.y),E=cell(b.x,b.y),g=new Float32Array(NX*NY).fill(1e9),from=new Int32Array(NX*NY).fill(-1),open=[S],f=new Float32Array(NX*NY),done=new Uint8Array(NX*NY);g[S]=0;
@@ -34,7 +39,7 @@ class Game{
  constructor(diff,demo){this.diff=diff;this.demo=demo;this.t=0;this.over=null;this.ev=[];this.id=1;this.towers=[];this.tents=[];this.squads=[];this.units=[];this.shots=[];
   this.own=new Int8Array(NX*NY).fill(-1);this.cid=new Int32Array(NX*NY).fill(-1);this.landV=0;this.hist=[];
   this.side=[0,1].map(()=>({pts:85,income:2,cells:0,share:0,acts:[]}));this.bots=[];
-  for(const s of [0,1]){const x=s?MW-92:92,y=328;const c=this.addTower(s,x,y,'command');c.built=1;c.wave=c.r;const t={id:this.id++,side:s,type:'sword',x:s?MW-122:122,y:s?252:404,hp:160,p:1};this.tents.push(t)}
+  for(const s of [0,1]){const x=s?MW-HOME:HOME,y=MH/2;const c=this.addTower(s,x,y,'command');c.built=1;c.wave=c.r;const t={id:this.id++,side:s,type:'sword',x:s?x-30:x+30,y:s?y-76:y+76,hp:160,p:1};this.tents.push(t)}
   this.land(0);for(const t of this.tents)this.newSquad(t,TYPES.sword.n)}
  addTower(s,x,y,kind){const t={id:this.id++,side:s,x,y,kind,r:kind=='command'?COMMAND.r:TOWER.r,built:0,wave:0,cap:0,cd:0};this.towers.push(t);return t}
  act(s,k){this.side[s].acts.push(this.t);this.ev.push({k:'act',side:s,a:k})}
@@ -69,7 +74,7 @@ class Game{
   if(ch){this.landV++;const c=[0,0];for(const o of this.own)if(o>=0)c[o]++;for(const s of [0,1]){this.side[s].cells=c[s];this.side[s].share=c[s]/LANDN}}}
  hurt(u,d,from){u.hp-=d;u.hit=.15;if(u.hp<=0&&!u.gone){u.gone=true;this.ev.push({k:'die',side:u.side,x:u.x,y:u.y,type:u.type})}}
  step(dt){if(this.over)return;this.t+=dt;const rush=this.t>LEN-60?2:1;this.land(dt);
-  for(const s of [0,1]){const S=this.side[s];S.income=(1.2+S.share*8+GOLD.filter(g=>this.ownAt(g.x,g.y)==s).length*.6)*rush;S.pts=Math.max(S.pts,Math.min(CAP,S.pts+S.income*dt))}
+  for(const s of [0,1]){const S=this.side[s];S.income=(1.2+S.share*8*LANDN/LAND1+GOLD.filter(g=>this.ownAt(g.x,g.y)==s).length*.6)*rush;S.pts=Math.max(S.pts,Math.min(CAP,S.pts+S.income*dt))}
   if(this.t>=this.hist.length*2)this.hist.push([this.side[0].share,this.side[1].share]);
   for(const t of this.tents){if(t.p<1){t.p=Math.min(1,t.p+dt/5);if(t.p>=1){const o=this.squads.find(q=>q.side==t.side&&!q.tent&&q.type==t.type);if(o)o.tent=t;else this.newSquad(t,TYPES[t.type].n);this.ev.push({k:'ready',side:t.side,x:t.x,y:t.y})}}else if(t.hp<160)t.hp=Math.min(160,t.hp+dt*2)}
   for(const q of this.squads)this.stepSquad(q,dt);
@@ -102,7 +107,7 @@ class Game{
   let dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy),mv=Math.min(d,sp*dt);let vx=0,vy=0;if(d>2){vx=dx/d*mv;vy=dy/d*mv}
   if(u.join&&d>60&&!clear(u,{x:tx,y:ty})){if(!u.way||!u.way.length||(u.wt-=dt)<0){u.way=findPath(u,{x:q.ax,y:q.ay});u.wt=1.5}const p=u.way[0],e=dist(u,p);if(e<6)u.way.shift();else{vx=(p.x-u.x)/e*sp*dt;vy=(p.y-u.y)/e*sp*dt}}
   for(const e of this.units)if(e!=u&&!e.gone){const ex=u.x-e.x,ey=(u.y-e.y)*.8,k=ex*ex+ey*ey;const R=u.type=='cav'||e.type=='cav'?15:10.5;if(k<R*R){const l=Math.sqrt(k)||.5,f=(R-l)*.12;vx+=(ex||jitS(u))/l*f;vy+=ey/l*f}}
-  let nx=u.x+vx,ny=u.y+vy;if(!walkable(nx,ny)){const o=inObst(nx,ny,9);if(o){const a=Math.atan2((u.y-o.y)/o.ry,(u.x-o.x)/o.rx),sg=((tx-o.x)*(u.y-o.y)-(ty-o.y)*(u.x-o.x))>0?-1:1,na=a+sg*sp*dt/Math.min(o.rx,o.ry);nx=o.x+Math.cos(na)*(o.rx+11);ny=o.y+Math.sin(na)*(o.ry+11)}if(!inPoly(nx,ny)){nx=u.x+(330-u.x)*.01;ny=u.y+(328-u.y)*.01}}
+  let nx=u.x+vx,ny=u.y+vy;if(!walkable(nx,ny)){const o=inObst(nx,ny,9);if(o){const a=Math.atan2((u.y-o.y)/o.ry,(u.x-o.x)/o.rx),sg=((tx-o.x)*(u.y-o.y)-(ty-o.y)*(u.x-o.x))>0?-1:1,na=a+sg*sp*dt/Math.min(o.rx,o.ry);nx=o.x+Math.cos(na)*(o.rx+11);ny=o.y+Math.sin(na)*(o.ry+11)}if(!inPoly(nx,ny)){nx=u.x+(MW/2-u.x)*.01;ny=u.y+(MH/2-u.y)*.01}}
   const m=Math.hypot(nx-u.x,ny-u.y);if(m>sp*dt*.3){u.walk+=m;u.mov=true;if(Math.abs(nx-u.x)>.15&&!u.tgt)u.face=nx>u.x?1:-1}else u.mov=false;u.x=nx;u.y=ny}
  stepTower(t,dt){if(t.built<1){t.built=Math.min(1,t.built+dt/TOWER.build);if(t.built>=1)this.ev.push({k:'ready',side:t.side,x:t.x,y:t.y})}
   let a=0,d=0;for(const u of this.units){if(u.gone)continue;const k=dist(u,t);if(u.side==t.side){if(k<62)d++}else if(k<50&&u.type!='archer'&&!u.q.retreat)a++}
@@ -128,15 +133,15 @@ class Bot{
   if(threat.length&&Math.random()<(threat[0].kind=='command'?Math.max(.5,D.defend):D.defend)){const t=threat[0],q=qs.filter(q=>!q.retreat&&!(q.order&&q.order.o==t)).sort((a,b)=>dist(g.center(a),t)-dist(g.center(b),t))[0];if(q)return g.order(q,[],{k:'tower',o:t,x:t.x,y:t.y})}
   if(g.t<D.firstAttack||!free.length||Math.random()>D.attack)return false;
   const q=D.quality==1?free.slice().sort((a,b)=>this.power(b)-this.power(a))[0]:pick(free),c=g.center(q),p=this.power(q);if(D.retreat&&p<.75&&q.home)return false;
-  const L=[];for(const t of g.towers)if(t.side!=s&&q.type!='archer'){const def=this.near(t,1-s,110),sup=this.near(t,s,130);let v=60-dist(c,t)*.14-Math.max(0,def-sup-p*.5)*70-(t.kind=='tower'?0:18);if(t.kind=='command'&&D.quality<.5&&g.t<170)continue;if(t.kind=='command')v+=(D.quality==1&&def<.3?25:-25);L.push({v,k:'tower',o:t,x:t.x,y:t.y})}
-  if(D.quality>.5)for(const e of g.squads)if(e.side!=s&&e.units.length){const m=g.center(e);let v=30-dist(c,m)*.14+(TYPES[q.type].beats==e.type?35:TYPES[e.type].beats==q.type?-45:0)+(p-this.power(e))*30+(g.ownAt(m.x,m.y)==s?20:0);L.push({v,k:'squad',o:e,x:m.x,y:m.y})}
+  const L=[];for(const t of g.towers)if(t.side!=s&&q.type!='archer'){const def=this.near(t,1-s,110),sup=this.near(t,s,130);let v=60-dist(c,t)*.14/MK-Math.max(0,def-sup-p*.5)*70-(t.kind=='tower'?0:18);if(t.kind=='command'&&D.quality<.5&&g.t<170)continue;if(t.kind=='command')v+=(D.quality==1&&def<.3?25:-25);L.push({v,k:'tower',o:t,x:t.x,y:t.y})}
+  if(D.quality>.5)for(const e of g.squads)if(e.side!=s&&e.units.length){const m=g.center(e);let v=30-dist(c,m)*.14/MK+(TYPES[q.type].beats==e.type?35:TYPES[e.type].beats==q.type?-45:0)+(p-this.power(e))*30+(g.ownAt(m.x,m.y)==s?20:0);L.push({v,k:'squad',o:e,x:m.x,y:m.y})}
   if(q.type=='archer')for(const f of qs)if(f!=q){const m=g.center(f);L.push({v:20-dist(c,m)*.02,k:null,x:m.x-(s?-40:40),y:m.y})}
   const b=this.choose(L);if(!b||(D.quality>.5&&b.v<(D.quality==1?8:-10)))return false;if(!b.k){if(dist(b,c)<70)return false;return g.order(q,[b],null)}
   if(q.order&&q.order.o==b.o&&q.path.length)return false;const ok=g.order(q,[],b);
-  if(ok&&D.quality==1&&b.k=='tower')for(const f of free)if(f!=q&&f.type!='archer'&&this.power(f)>.6&&dist(g.center(f),b)<320)g.order(f,[],b);return ok}
+  if(ok&&D.quality==1&&b.k=='tower')for(const f of free)if(f!=q&&f.type!='archer'&&this.power(f)>.6&&dist(g.center(f),b)<320*MK)g.order(f,[],b);return ok}
  spend(){const g=this.g,s=this.s,D=this.d,S=g.side[s],qs=g.squadsOf(s).length+g.tents.filter(t=>t.side==s&&t.p<1).length,tw=g.towers.filter(t=>t.side==s);
-  const spots=[];for(let i=0;i<70;i++){const x=Math.random()*MW,y=Math.random()*MH;if(g.canPlace(s,x,y))spots.push({x,y})}
-  if(!this.want){const lost=g.squadsOf(s).find(q=>!q.tent);this.want=lost?lost.type:qs<D.squads&&tw.length>=1+qs*(D.quality<.5?2:1)?this.squadType():tw.length<D.maxTowers?'tower':D.ups?'keep':null;if(!this.want)return}
+  const spots=[];for(let i=0;i<70*MK*MK;i++){const x=Math.random()*MW,y=Math.random()*MH;if(g.canPlace(s,x,y))spots.push({x,y})}
+  if(!this.want){const lost=g.squadsOf(s).find(q=>!q.tent);this.want=lost?lost.type:qs<D.squads&&tw.length>=1+qs*(D.quality<.5?2:1)?this.squadType():tw.length<D.maxTowers*MK?'tower':D.ups?'keep':null;if(!this.want)return}
   const w=this.want;
   if(w=='keep'){const t=tw.filter(t=>t.kind=='tower'&&t.built>=1).sort((a,b)=>dist(a,g.towers[1-s])-dist(b,g.towers[1-s]))[0];if(!t){this.want=null;return}if(g.upgrade(s,t))this.want=null;return}
   if(S.pts<(w=='tower'?TOWER.cost:TYPES[w].cost))return;

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- build:start --><script data-build-version="1">
+<!-- build:start --><script data-build-version="2">
 /* Self-update. Stamped into index.html by stamp.py: do not edit the copy in the game.
    Checks version.json on launch, on every return to the app and once a minute. When a newer build is
    out it downloads it past every cache, then switches as soon as the game is not busy. */
 (function(){
-  var B=window.BUILD={v:1,built:'30 Dec 16:46',pending:0,ready:false,go:go},last=0,loading=false;
+  var B=window.BUILD={v:2,built:'30 Dec 17:37',pending:0,ready:false,go:go},last=0,loading=false;
   var base=location.pathname.replace(/[^\/]*$/,'');
   function label(){document.querySelectorAll('[data-build]').forEach(function(e){e.textContent=B.ready?'Updating to v'+B.pending:'v'+B.v+' · '+B.built})}
   function busy(){try{return !!(window.BUILD_BUSY&&window.BUILD_BUSY())}catch(e){return false}}
@@ -58,10 +58,13 @@
         <h1>Inkhold</h1>
         <p class="sub">Draw your border. Hold your ground.</p>
         <div class="label">Bot difficulty</div>
-        <div id="diffs" role="radiogroup" aria-label="Bot difficulty">
+        <div id="diffs" class="pick" role="radiogroup" aria-label="Bot difficulty">
           <button data-d="easy" role="radio">Easy</button><button data-d="normal" role="radio">Normal</button><button data-d="hard" role="radio">Hard</button>
         </div>
         <p id="diffText"></p>
+        <div id="maps" class="pick" role="radiogroup" aria-label="Map size">
+          <button data-m="small" role="radio">Small map</button><button data-m="big" role="radio">Big map</button>
+        </div>
         <div class="row"><button id="play" class="big">Play</button><button id="how">How to play</button></div>
       </div>
       <span class="build" data-build></span>
@@ -75,6 +78,7 @@
           <li><b>Retreat:</b> double-tap a squad button. The squad runs home without fighting.</li>
           <li><b>Upgrade:</b> tap one of your towers to turn it into a keep that shoots.</li>
           <li><b>Refills:</b> squads refill on your own land, for points. Tap a squad button once to pause or resume.</li>
+          <li><b>Camera (big map):</b> swipe on empty ground to look around.</li>
         </ul>
         <p>Swords beat cavalry, cavalry beat archers, archers beat swords. Archers cannot capture towers.</p>
         <p>Take the rival's command tower, or hold the most land after 4 minutes.</p>
