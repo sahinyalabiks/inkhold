@@ -5,7 +5,7 @@ const TYPES={
  sword:{name:'Swords',cost:60,n:10,hp:40,dmg:6,cd:.8,range:17,speed:46,aggro:75,price:4,time:3,beats:'cav'},
  archer:{name:'Archers',cost:70,n:6,hp:28,dmg:10,cd:1.15,range:112,speed:44,aggro:125,price:7,time:5,beats:'sword'},
  cav:{name:'Cavalry',cost:90,n:5,hp:62,dmg:11,cd:.9,range:20,speed:82,aggro:85,price:12,time:6,beats:'archer'}};
-const TOWER={cost:50,r:94,cap:5,build:4},KEEP={cost:100,r:122,cap:9},COMMAND={r:122,cap:14},CAP=150,LEN=240,GAP=46;
+const TOWER={cost:50,r:94,cap:5,build:4},KEEP={cost:100,r:122,cap:9},COMMAND={r:122,cap:14},CAP=150,LEN=240,GAP=46,START=45;
 const DIFF={
  easy:{text:'Slow and careless. A relaxed first game.',think:7.5,quality:.1,maxTowers:4,squads:2,firstAttack:60,attack:.22,defend:.2,retreat:0,save:75,ups:false},
  normal:{text:'Expands steadily and defends most of the time.',think:2.6,quality:.6,maxTowers:10,squads:3,firstAttack:28,attack:.7,defend:.75,retreat:.25,save:0,ups:true},
@@ -64,7 +64,12 @@ class Game{
   for(const q of this.squads)if(q.side!=s&&q.units.length){const c=this.center(q),e=dist(c,p);if(e<Math.min(d,46)){d=e;b={k:'squad',o:q,x:c.x,y:c.y,label:'Chase'}}}return b}
  order(q,pts,tgt){if(!q.units.length)return false;let cur=this.center(q);q.ax=cur.x;q.ay=cur.y;const path=[];const end=tgt?{x:tgt.x,y:tgt.y+(tgt.k=='tower'?26:0)}:null;
   for(const p of [...pts,...(end?[end]:[])]){const w=findPath(cur,p);path.push(...w);cur=w[w.length-1]}
-  if(!path.length)return false;q.path=path;q.order=tgt?{k:tgt.k,o:tgt.o}:{k:'move'};q.retreat=false;this.act(q.side,'order');return true}
+  if(!path.length)return false;q.path=path;q.order=tgt?{k:tgt.k,o:tgt.o}:{k:'move'};q.retreat=false;q.leave=this.leaving(q,path,tgt);this.act(q.side,'order');return true}
+ // Enemy squads nearby that a new path does not lead into. The squad ignores them until it arrives.
+ // In a fight every path starts beside the enemy, so only the part beyond START counts.
+ leaving(q,path,tgt){const c=this.center(q),near=this.squads.filter(e=>e.side!=q.side&&e.units.length&&!(tgt&&tgt.o==e)&&q.units.some(u=>e.units.some(v=>dist(u,v)<170)));if(!near.length)return null;
+  let a=c,pts=[];for(const b of path){const n=Math.max(1,Math.ceil(dist(a,b)/8));for(let i=1;i<=n;i++)pts.push({x:a.x+(b.x-a.x)*i/n,y:a.y+(b.y-a.y)*i/n});a=b}
+  const k=pts.findIndex(p=>dist(p,c)>=START);pts=k<0?pts.slice(-1):pts.slice(k);return near.filter(e=>{const m=this.center(e);return pts.every(p=>dist(p,m)>=40)})}
  retreat(q){if(!q.units.length)return false;const c=this.center(q),h=q.tent||this.towers.find(t=>t.side==q.side&&t.kind=='command');q.ax=c.x;q.ay=c.y;q.path=findPath(c,this.rally(h,q.side));q.order={k:'home'};q.retreat=true;this.act(q.side,'retreat');return true}
  pause(q){q.paused=!q.paused;this.act(q.side,'pause')}
  // ---- step
@@ -97,9 +102,9 @@ class Game{
   if(q.order&&q.order.k=='tent'&&q.order.o.gone)q.order=null;
   const old=q.units.filter(u=>!u.join),lag=old.length?old.reduce((s,u)=>s+Math.hypot(u.x-q.ax,u.y-q.ay),0)/old.length:0;q.fight=q.units.some(u=>u.tgt);
   if(q.path.length&&(q.retreat||!q.fight)&&lag<62){let m=T.speed*dt*(q.retreat?1.15:1);while(m>0&&q.path.length){const p=q.path[0],d=Math.hypot(p.x-q.ax,p.y-q.ay);if(d<=m){q.ax=p.x;q.ay=p.y;m-=d;q.path.shift()}else{q.ax+=(p.x-q.ax)/d*m;q.ay+=(p.y-q.ay)/d*m;m=0}}}
-  if(!q.path.length&&q.retreat&&lag<40)q.retreat=false}
+  if(!q.path.length){q.leave=null;if(q.retreat&&lag<40)q.retreat=false}}
  stepUnit(u,dt){if(u.gone)return;const q=u.q,T=TYPES[u.type];u.cd-=dt;u.hit-=dt;u.atk-=dt;let tx,ty,sp=T.speed;u.tgt=null;
-  if(!q.retreat){let b=null,d=q.prov>0&&!q.path.length?Math.max(T.aggro,150):T.aggro;for(const e of this.units)if(e.side!=u.side&&!e.gone){let k=dist(u,e);if(k<d&&Math.hypot(e.x-q.ax,e.y-q.ay)<T.range+130){d=k;b=e}}
+  if(!q.retreat){let b=null,d=q.prov>0&&!q.path.length?Math.max(T.aggro,150):T.aggro;for(const e of this.units)if(e.side!=u.side&&!e.gone&&!(q.leave&&q.leave.includes(e.q))){let k=dist(u,e);if(k<d&&Math.hypot(e.x-q.ax,e.y-q.ay)<T.range+130){d=k;b=e}}
    if(!b&&(!q.path.length||q.order&&q.order.k=='tent')){d=Math.max(55,T.range);for(const e of this.tents)if(e.side!=u.side){const k=dist(u,e);if(k<d){d=k;b=e}}}
    if(b){u.tgt=b;const R=T.range+(b.p!=null?14:0);if(d<=R){u.face=b.x>u.x?1:-1;if(u.cd<=0){u.cd=T.cd*(.9+Math.random()*.2);u.atk=.22;let m=T.dmg*(b.p!=null?1:b.type==T.beats?1.7:TYPES[b.type].beats==u.type?.68:1)*(this.ownAt(u.x,u.y)==1-u.side?.8:1);
       if(b.p!=null){b.hp-=m*.8;this.ev.push({k:'hit',x:b.x,y:b.y})}else if(u.type=='archer')this.shots.push({x:u.x,y:u.y,u:b,dmg:m,p:0,d:.18+d/420,side:u.side});else{this.hurt(b,m);this.ev.push({k:'hit',x:b.x,y:b.y})}}tx=u.x;ty=u.y}else{tx=b.x;ty=b.y}}}

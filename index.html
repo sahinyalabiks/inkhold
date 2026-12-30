@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- build:start --><script data-build-version="2">
+<!-- build:start --><script data-build-version="3">
 /* Self-update. Stamped into index.html by stamp.py: do not edit the copy in the game.
    Checks version.json on launch, on every return to the app and once a minute. When a newer build is
    out it downloads it past every cache, then switches as soon as the game is not busy. */
 (function(){
-  var B=window.BUILD={v:2,built:'30 Dec 17:37',pending:0,ready:false,go:go},last=0,loading=false;
+  var B=window.BUILD={v:3,built:'30 Dec 17:43',pending:0,ready:false,go:go},last=0,loading=false;
   var base=location.pathname.replace(/[^\/]*$/,'');
   function label(){document.querySelectorAll('[data-build]').forEach(function(e){e.textContent=B.ready?'Updating to v'+B.pending:'v'+B.v+' · '+B.built})}
   function busy(){try{return !!(window.BUILD_BUSY&&window.BUILD_BUSY())}catch(e){return false}}
@@ -74,7 +74,7 @@
         <h2>How to play</h2>
         <ul>
           <li><b>Build:</b> drag a card from the right onto your blue land.</li>
-          <li><b>Command:</b> drag from a squad, or its button, to a target. The line you draw from a squad is its path.</li>
+          <li><b>Command:</b> drag from a squad, or its button, to a target. The line you draw from a squad is its path. Draw it away from a fight to leave.</li>
           <li><b>Retreat:</b> double-tap a squad button. The squad runs home without fighting.</li>
           <li><b>Upgrade:</b> tap one of your towers to turn it into a keep that shoots.</li>
           <li><b>Refills:</b> squads refill on your own land, for points. Tap a squad button once to pause or resume.</li>
