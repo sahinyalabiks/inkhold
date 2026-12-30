@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- build:start --><script data-build-version="1">
+/* Self-update. Stamped into index.html by stamp.py: do not edit the copy in the game.
+   Checks version.json on launch, on every return to the app and once a minute. When a newer build is
+   out it downloads it past every cache, then switches as soon as the game is not busy. */
+(function(){
+  var B=window.BUILD={v:1,built:'30 Dec 16:46',pending:0,ready:false,go:go},last=0,loading=false;
+  var base=location.pathname.replace(/[^\/]*$/,'');
+  function label(){document.querySelectorAll('[data-build]').forEach(function(e){e.textContent=B.ready?'Updating to v'+B.pending:'v'+B.v+' · '+B.built})}
+  function busy(){try{return !!(window.BUILD_BUSY&&window.BUILD_BUSY())}catch(e){return false}}
+  function go(){if(!B.ready)return false;B.ready=false;var q=new URLSearchParams(location.search);q.set('v',B.pending);location.replace(location.pathname+'?'+q+location.hash);return true}
+  function check(){
+    if(document.hidden||B.ready||loading||Date.now()-last<3000)return;last=Date.now();
+    fetch(base+'version.json?t='+last,{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){if(d.v>B.v){B.pending=d.v;load()}}).catch(function(){});
+  }
+  function load(){
+    if(loading)return;loading=true;
+    // refresh the page and every local file it used, so nothing old is left in the browser cache
+    var urls={};urls[base+'index.html']=urls[base]=urls[location.pathname]=1;
+    performance.getEntriesByType('resource').forEach(function(e){if(e.name.indexOf(location.origin+base)===0&&e.name.indexOf('version.json')<0)urls[e.name]=1});
+    // the switch happens only once the new page has really arrived, so this can never loop
+    fetch(location.pathname+'?v='+B.pending+'&t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
+      if(t.indexOf('data-build-version="'+B.pending+'"')<0)throw 0;
+      return Promise.all(Object.keys(urls).map(function(u){return fetch(u,{cache:'reload'}).catch(function(){})}));
+    }).then(function(){loading=false;B.ready=true;label();tick()}).catch(function(){loading=false});
+  }
+  function tick(){if(B.ready&&!document.hidden&&!busy())go()}
+  document.addEventListener('DOMContentLoaded',label);
+  if(location.protocol==='file:')return;
+  check();setInterval(tick,500);setInterval(check,60000);
+  ['focus','pageshow','online'].forEach(function(n){addEventListener(n,check)});
+  document.addEventListener('visibilitychange',check);
+})();
+</script><!-- build:end -->
+<meta charset="utf-8">
+<title>Inkhold</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f4efe2">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="phone">
+  <div id="screen">
+    <canvas id="c"></canvas>
+    <div id="menu" class="overlay">
+      <div class="card">
+        <h1>Inkhold</h1>
+        <p class="sub">Draw your border. Hold your ground.</p>
+        <div class="label">Bot difficulty</div>
+        <div id="diffs" role="radiogroup" aria-label="Bot difficulty">
+          <button data-d="easy" role="radio">Easy</button><button data-d="normal" role="radio">Normal</button><button data-d="hard" role="radio">Hard</button>
+        </div>
+        <p id="diffText"></p>
+        <div class="row"><button id="play" class="big">Play</button><button id="how">How to play</button></div>
+      </div>
+      <span class="build" data-build></span>
+    </div>
+    <div id="help" class="overlay hide">
+      <div class="card wide">
+        <h2>How to play</h2>
+        <ul>
+          <li><b>Build:</b> drag a card from the right onto your blue land.</li>
+          <li><b>Command:</b> drag from a squad, or its button, to a target. The line you draw from a squad is its path.</li>
+          <li><b>Retreat:</b> double-tap a squad button. The squad runs home without fighting.</li>
+          <li><b>Upgrade:</b> tap one of your towers to turn it into a keep that shoots.</li>
+          <li><b>Refills:</b> squads refill on your own land, for points. Tap a squad button once to pause or resume.</li>
+        </ul>
+        <p>Swords beat cavalry, cavalry beat archers, archers beat swords. Archers cannot capture towers.</p>
+        <p>Take the rival's command tower, or hold the most land after 4 minutes.</p>
+        <button id="helpClose" class="big">Got it</button>
+      </div>
+    </div>
+    <div id="vs" class="overlay hide"><div class="card"><p class="sub" id="vsTop">Finding a rival…</p><h2 id="vsName"></h2></div></div>
+    <div id="pause" class="overlay hide"><div class="card"><h2>Paused</h2><div class="row"><button id="resume" class="big">Resume</button><button id="sound">Sound: on</button><button id="quit">Quit match</button></div></div></div>
+    <div id="end" class="overlay hide">
+      <div class="card wide">
+        <h2 id="endTitle"></h2><p class="sub" id="endSub"></p>
+        <canvas id="chart"></canvas>
+        <div id="stats"></div>
+        <div class="row"><button id="again" class="big">Rematch</button><button id="home">Menu</button></div>
+      </div>
+      <span class="build" data-build></span>
+    </div>
+    <div id="rotate" class="overlay"><div class="card"><h2>Turn your phone sideways</h2></div></div>
+  </div>
+  <i id="island"></i>
+</div>
+<script src="art.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
