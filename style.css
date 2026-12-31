@@ -1,5 +1,5 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;touch-action:manipulation;overscroll-behavior:none;user-select:none;-webkit-user-select:none;background:#f4efe2;font-family:'Patrick Hand','Comic Sans MS',cursive;color:#2b2622}
+html,body{height:100%;margin:0;overflow:hidden;touch-action:manipulation;overscroll-behavior:none;user-select:none;-webkit-user-select:none;background:#f4efe2;font-family:Jost,'Century Gothic',sans-serif;color:#2b2622}
 #phone,#screen{position:fixed;inset:0}
 #screen{overflow:hidden;background:#fcfaf4}
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
@@ -15,14 +15,14 @@ html,body{height:100%;margin:0;overflow:hidden;touch-action:manipulation;overscr
 .hide{display:none!important}
 .card{background:#fffdf6;border:calc(var(--u)*2) solid #2b2622;border-radius:calc(var(--u)*14) calc(var(--u)*11) calc(var(--u)*15) calc(var(--u)*10);box-shadow:calc(var(--u)*3) calc(var(--u)*4) 0 rgba(43,38,34,.25);padding:calc(var(--u)*14) calc(var(--u)*24);text-align:center;max-height:96%;overflow:auto}
 .wide{width:calc(var(--u)*560)}
-h1{font-size:calc(var(--u)*52);line-height:1;margin:0;color:#2f6fbd;font-weight:400;letter-spacing:.02em}
+h1{font-size:calc(var(--u)*52);line-height:1;margin:0;color:#2f6fbd;font-weight:300;letter-spacing:.01em}
 h2{font-size:calc(var(--u)*30);line-height:1.1;margin:0;font-weight:400}
 p{font-size:calc(var(--u)*16);line-height:1.25;margin:calc(var(--u)*5) 0}
 .sub{color:#6b6257}
 .label{font-size:calc(var(--u)*15);margin-top:calc(var(--u)*10)}
 #diffText{min-height:1.3em;color:#6b6257}
-ul{text-align:left;font-size:calc(var(--u)*16);line-height:1.25;margin:calc(var(--u)*6) 0;padding-left:1.2em}
-li{margin:calc(var(--u)*3) 0}
+ul{text-align:left;font-size:calc(var(--u)*14.5);line-height:1.22;margin:calc(var(--u)*6) 0;padding-left:1.2em}
+li{margin:calc(var(--u)*2) 0}li b{font-weight:500}
 .row{display:flex;gap:calc(var(--u)*10);justify-content:center;margin-top:calc(var(--u)*8)}
 button{font:inherit;font-size:calc(var(--u)*19);color:#2b2622;background:#fffdf6;border:calc(var(--u)*1.7) solid #2b2622;border-radius:calc(var(--u)*9);padding:calc(var(--u)*6) calc(var(--u)*16);min-height:calc(var(--u)*44);box-shadow:calc(var(--u)*1.5) calc(var(--u)*2.5) 0 rgba(43,38,34,.22);cursor:pointer}
 button:active{transform:translateY(calc(var(--u)*1.5));box-shadow:none}
